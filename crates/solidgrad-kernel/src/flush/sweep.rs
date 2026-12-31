@@ -368,11 +368,17 @@ fn integrate(
                 // Both rules can miss the same short interval where a different
                 // face leads. Check a separate partition before accepting either.
                 const PIECES: usize = 16;
-                let edge = |i: usize| a + (b - a) * i as f64 / PIECES as f64;
+                let step = (b - a) / PIECES as f64;
+                let cuts = (1..PIECES).map(|i| a + step * i as f64);
+                // Gauss nodes are interior. A switch very near either end can
+                // escape even the first or last piece, so sample closer there.
+                let inset = step / 64.0;
+                let mut from = a;
                 reference.fill(0.0);
-                for j in 0..PIECES {
-                    let piece = part(edge(j), edge(j + 1))?;
+                for to in std::iter::once(a + inset).chain(cuts).chain([b - inset, b]) {
+                    let piece = part(from, to)?;
                     reference.iter_mut().zip(piece).for_each(|(r, p)| *r += p);
+                    from = to;
                 }
                 if reference
                     .iter()

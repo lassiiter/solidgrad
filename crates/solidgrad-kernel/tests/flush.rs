@@ -199,6 +199,7 @@ fn rotating_the_shift_preserves_the_swept_volume_rate() {
     for (q, degrees) in [
         (0.0_f64, 10.0_f64),
         (0.0, 190.0),
+        (0.45, 243.75),
         (0.5, 220.0),
         (0.5, 340.0),
         (0.99, 170.0),
