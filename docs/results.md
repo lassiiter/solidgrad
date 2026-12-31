@@ -161,10 +161,15 @@ unit speed and shrinks at rate $q$. The union's right volume rate is
 $8(\sqrt{1-q^2}-q\arccos q-\pi q)$, independent of heading.
 
 We tested 36 headings at 10-degree intervals for $q=0$, $0.5$, $1-10^{-j}$ for $j=1,\ldots,6$, and $1$.
-At `3d8de719`, 317 of 324 rates agreed with the formula. At `d228aeec`, all 324 agreed. Neither run
+At `3d8de719`, 317 of 324 rates agreed with the formula. At `f5824ce8`, all 324 agreed. Neither run
 withheld a rate. The maximum absolute error divided by one plus the absolute reference fell from
 $2.34\times10^{-7}$ to $2.89\times10^{-10}$ at a fixed threshold of $10^{-8}$.
-The [regression test](../crates/solidgrad-kernel/tests/flush.rs) includes the seven former failures.
+The [regression test](../crates/solidgrad-kernel/tests/flush.rs) includes the seven former failures
+and an additional switch near the end of a span at 243.75 degrees with $q=0.45$.
+
+On this 324-query workload the extra integration increased process CPU time from 8.25 to 29.39 s
+in one run per revision (Linux x86-64, Rust 1.101.0, optimization level 3). Every query involves
+coincident walls. The timing does not estimate the cost on ordinary rebuilds.
 
 ## Fixed set of parts
 

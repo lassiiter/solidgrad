@@ -210,8 +210,10 @@ opens and the area jumps, the rate is also `None`.
 them follows the angle between the normal and the shift. The rates are then integrated separately where each face is on
 top. The same holds for balls, rings and freeform faces. On regions where two or more leaves end,
 a short interval can fall between all the quadrature points of both a span and its two subdivisions.
-Before accepting their agreement, the kernel checks the integral again on 16 equal pieces. A difference
-above the same tolerance triggers further subdivision. This extra work is confined to competing faces.
+Before accepting their agreement, the kernel checks the integral on a second partition of 16 equal
+pieces, splitting off the outermost 1/64 of each end piece to catch switches near the ends.
+A difference above the same tolerance triggers further subdivision. This extra work is confined to
+competing faces.
 
 **Changes of topology.** `gaps` lists the distances between faces that do not touch and the remaining length
 of each edge, with their rates. The first of these to reach zero as a parameter moves identifies the
