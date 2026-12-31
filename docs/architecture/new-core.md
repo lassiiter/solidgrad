@@ -194,7 +194,7 @@ computed from the solids that the part was made from, whose own rates all exist:
 3. Along each curve, the area also changes by the length that the surrounding faces gain or lose in the
    plane perpendicular to it.
 
-If both rates agree, they are the derivative. When several parameters move together, the volume can change
+If both one-sided limits exist and agree, they give the derivative. When several parameters move together, the volume can change
 by more or less than the sum of the separate effects, so `slope` gives the rate in any single direction. The
 part is never rebuilt to estimate a rate. As a check, the parts of a sheet must close, must cover what the
 faces of the result cover, and must preserve volume and area when the whole part is translated. Otherwise the
@@ -203,12 +203,15 @@ rate stays `None`.
 **Area at a contact.** Where two surfaces are tangent and both or neither remain in the result, moving them
 apart by $h$ changes the area on one side only, or in proportion to $h \log h$ if they also cross there. In the first
 case `sides` holds both rates, from the curvatures at the contact. In the second the derivative of the area is
-`None` on both sides, while that of the volume exists. The rate is also `None` where the area jumps because a gap
-opens.
+`None` on both sides, while that of the volume exists. When the normal velocities show that a gap
+opens and the area jumps, the rate is also `None`.
 
 **Sideways shifts.** Where two round faces of one radius lie on each other and one shifts sideways, the gap between
 them follows the angle between the normal and the shift. The rates are then integrated separately where each face is on
-top. The same holds for balls, rings and freeform faces.
+top. The same holds for balls, rings and freeform faces. On regions where two or more leaves end,
+a short interval can fall between all the quadrature points of both a span and its two subdivisions.
+Before accepting their agreement, the kernel checks the integral again on 16 equal pieces. A difference
+above the same tolerance triggers further subdivision. This extra work is confined to competing faces.
 
 **Changes of topology.** `gaps` lists the distances between faces that do not touch and the remaining length
 of each edge, with their rates. The first of these to reach zero as a parameter moves identifies the
@@ -478,6 +481,12 @@ then be connected differently, or a triangle would flip, this is an error, and t
 shorter step.
 
 ## Limitations
+
+Equal normal velocities at contact do not guarantee that a shared face persists. For instance, two blocks
+separated by a gap of $p^4$ have zero relative speed at $p=0$. The kernel can report zero area rate
+there even though any positive gap exposes two faces. Check that contact persists before relying on the
+area rate in such a case. The quadrature checks above also cannot bound the error of an interval missed
+by every sample.
 
 The following are refused, or their derivatives withheld.
 
