@@ -183,6 +183,41 @@ fn equal_round_faces_can_shift_sideways() {
     both(&m.area, 0, [-area, area], "cones, area");
 }
 
+/// Translating the upper cylinder at unit speed and shrinking it at rate q
+/// leaves a moving arc on the shared wall. Its length is independent of heading.
+#[test]
+fn rotating_the_shift_preserves_the_swept_volume_rate() {
+    let r = 2.0;
+    let p = Var::parameters(&[0.0, 0.0, r]);
+    let base = cylinder("base", var(r), var(3.0)).unwrap();
+    let rod = cylinder("rod", p[2].clone(), var(4.0)).unwrap();
+    let top = at(rod, [p[0].clone(), p[1].clone(), var(1.0)]);
+    let part = boolean(&base, &top, Op::Union).unwrap();
+
+    // Integrate max(0, cos(theta) - q) over the two shared units of height.
+    // The two exposed units above the base shrink around the full circle.
+    for (q, degrees) in [
+        (0.0_f64, 10.0_f64),
+        (0.0, 190.0),
+        (0.45, 243.75),
+        (0.5, 220.0),
+        (0.5, 340.0),
+        (0.99, 170.0),
+        (0.99, 180.0),
+        (0.99, 260.0),
+        (0.9999, 25.0),
+        (1.0, 25.0),
+    ] {
+        let expected = 4.0 * r * ((1.0 - q * q).sqrt() - q * q.acos() - PI * q);
+        let (y, x) = degrees.to_radians().sin_cos();
+        let got = part.slope(&[x, y, -q]).unwrap()[0].expect("volume rate");
+        assert!(
+            (got - expected).abs() <= 1e-8 * (1.0 + expected.abs()),
+            "shrinkage {q}, heading {degrees}: got {got}, expected {expected}"
+        );
+    }
+}
+
 /// A plate with rounded ends, and two bars along its straight side. The ends pass into
 /// that side smoothly, so past them a bar and the plate part at no angle, and how
 /// long both show depends on where the round part starts.

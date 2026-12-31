@@ -1,7 +1,7 @@
 # Results
 
-This page compares SolidGrad with other geometry kernels and with other differentiable CAD tools. SolidGrad was tested at
-commit `4f5c165f` on 24 and 25 December 2026. When a newer version is tested, its numbers replace these.
+This page compares SolidGrad with other geometry kernels and with other differentiable CAD tools. Unless
+stated otherwise, the results are for commit `4f5c165f` on 24 and 25 December 2026.
 
 **Contents.** [Protocol](#protocol) · [Comparison with other kernels](#comparison-with-other-kernels) ·
 [Comparison with differentiable CAD tools](#comparison-with-differentiable-cad-tools) ·
@@ -153,6 +153,23 @@ adOCCT's fastest set-up that is right on each. Both were called from compiled pr
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Open CASCADE's own tests † | 300 | **4.2** | 22 | 7.7 | 272 |
 | DeepCAD designs | 186 | **2.4** | 16 | 7.6 | 185 |
+
+### Directional volume rates on coincident walls
+
+Two cylinders of radius 2 span heights 0 to 3 and 1 to 5. The upper one translates horizontally at
+unit speed and shrinks at rate $q$. The union's right volume rate is
+$8(\sqrt{1-q^2}-q\arccos q-\pi q)$, independent of heading.
+
+We tested 36 headings at 10-degree intervals for $q=0$, $0.5$, $1-10^{-j}$ for $j=1,\ldots,6$, and $1$.
+At `3d8de719`, 317 of 324 rates agreed with the formula. At `f5824ce8`, all 324 agreed. Neither run
+withheld a rate. The maximum absolute error divided by one plus the absolute reference fell from
+$2.34\times10^{-7}$ to $2.89\times10^{-10}$ at a fixed threshold of $10^{-8}$.
+The [regression test](../crates/solidgrad-kernel/tests/flush.rs) includes the seven former failures
+and an additional switch near the end of a span at 243.75 degrees with $q=0.45$.
+
+On this 324-query workload the extra integration increased process CPU time from 8.25 to 29.39 s
+in one run per revision (Linux x86-64, Rust 1.101.0, optimization level 3). Every query involves
+coincident walls. The timing does not estimate the cost on ordinary rebuilds.
 
 ## Fixed set of parts
 
