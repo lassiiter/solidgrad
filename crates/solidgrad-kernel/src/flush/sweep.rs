@@ -27,6 +27,13 @@ impl Work<'_> {
         known: &mut [[bool; 2]],
     ) -> Result<()> {
         let ends = |k: usize| m.kinds[k].iter().any(|b| matches!(b, Beside::Ends(..)));
+        let competing = |k: usize| {
+            m.kinds[k]
+                .iter()
+                .filter(|b| matches!(b, Beside::Ends(..)))
+                .nth(1)
+                .is_some()
+        };
         let shape = &m.chart;
         let (base, top) = start(shape);
         let mut total = vec![0.0; self.ways * TERMS];
@@ -58,7 +65,8 @@ impl Work<'_> {
                 continue;
             }
             let spans = self.table.spans_on(&s.edge, shape)?;
-            add(halving(&spans, &units, &mut |t| {
+            let switches = parts.iter().any(|&(k, _)| competing(k));
+            add(integrate(&spans, &units, switches, &mut |t| {
                 let at = self.table.sample(&s.edge, t)?;
                 let q = shape.project(&at.p);
                 let (su, sv) = shape.tangents(q.u, q.v);
@@ -77,7 +85,7 @@ impl Work<'_> {
             let at = |i: usize| range.0 + (range.1 - range.0) * i as f64 / count;
             let spans: Vec<f64> = (0..=count as usize).map(at).collect();
             let reach = (base, top.unwrap_or(base));
-            add(halving(&spans, &units, &mut |u| {
+            add(integrate(&spans, &units, competing(*kind), &mut |u| {
                 self.column(m, &[(*kind, 1.0)], center, u, reach)
             })?);
         }
@@ -316,6 +324,15 @@ pub(super) fn halving(
     units: &[f64],
     f: &mut dyn FnMut(f64) -> Result<Vec<f64>>,
 ) -> Result<(Vec<f64>, bool)> {
+    integrate(spans, units, false, f)
+}
+
+fn integrate(
+    spans: &[f64],
+    units: &[f64],
+    switches: bool,
+    f: &mut dyn FnMut(f64) -> Result<Vec<f64>>,
+) -> Result<(Vec<f64>, bool)> {
     const DEEPEST: usize = 30;
     const MOST: usize = 2000;
     let rule = gauss(8);
@@ -339,13 +356,38 @@ pub(super) fn halving(
             let mid = a + 0.4634 * (b - a);
             let (left, right) = (part(a, mid)?, part(mid, b)?);
             let sum: Vec<f64> = left.iter().zip(&right).map(|(l, r)| l + r).collect();
-            let moved = |i: usize| (sum[i] - whole[i]).abs() / units[i];
-            // The error left is far below the last change, but for bends that happen
-            // to lie where it shows least.
-            let near = (0..sum.len()).all(|i| moved(i) < 1e-13 || moved(i).is_nan());
+            let agrees = |other: &[f64]| {
+                (0..sum.len()).all(|i| {
+                    let change = (sum[i] - other[i]).abs() / units[i];
+                    change < 1e-13 || change.is_nan()
+                })
+            };
+            let mut near = agrees(&whole);
+            let mut reference = whole;
+            if switches && near {
+                // Both rules can miss the same short interval where a different
+                // face leads. Check a separate partition before accepting either.
+                const PIECES: usize = 16;
+                let edge = |i: usize| a + (b - a) * i as f64 / PIECES as f64;
+                reference.fill(0.0);
+                for j in 0..PIECES {
+                    let piece = part(edge(j), edge(j + 1))?;
+                    reference.iter_mut().zip(piece).for_each(|(r, p)| *r += p);
+                }
+                if reference
+                    .iter()
+                    .zip(&sum)
+                    .any(|(r, s)| !r.is_finite() && s.is_finite())
+                {
+                    return Err(LOST);
+                }
+                near = agrees(&reference);
+            }
             if near || depth == DEEPEST || count > MOST {
                 if !near {
-                    (0..sum.len()).for_each(|i| open[i] += moved(i));
+                    for i in 0..sum.len() {
+                        open[i] += (sum[i] - reference[i]).abs() / units[i];
+                    }
                 }
                 total.iter_mut().zip(sum).for_each(|(t, s)| *t += s);
             } else {
