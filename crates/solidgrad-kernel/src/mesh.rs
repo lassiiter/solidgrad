@@ -1578,7 +1578,7 @@ impl Builder<'_> {
             let tip = (0..2).any(|i| tips[i] && ends[i] == Some(q[1]));
             let q = [q[0], if tip { 0.5 * (q[1] + middle) } else { q[1] }];
             let (su, sv) = s.tangents(q[0], q[1]);
-            let m = s.normal_motion(q[0], q[1]);
+            let m = s.normal_field(q[0], q[1]);
             for (k, (t, turn)) in [(su, m.nu), (sv, m.nv)].iter().enumerate() {
                 size[k] += norm(t) / n;
                 bend[k] += norm(turn) / n;
@@ -1640,7 +1640,7 @@ impl Builder<'_> {
             .map(|x| dist(&x.0, &nodes[0].0))
             .fold(0.0, f64::max);
         // At a tip the tangents vanish, but the normal of each side does not.
-        let normal = |q: &[f64; 2]| s.normal_motion(q[0], q[1]).n;
+        let normal = |q: &[f64; 2]| s.normal_field(q[0], q[1]).n;
         let most = nodes.iter().map(|x| norm(&x.1)).fold(0.0, f64::max);
         let regular = nodes.iter().position(|x| norm(&x.1) > 0.5 * most);
         let way_up = regular.map_or(1.0, |i| dot(&nodes[i].1, &normal(&uv[i])).signum());

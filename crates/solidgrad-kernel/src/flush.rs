@@ -458,11 +458,11 @@ impl<'a> Work<'a> {
         let shape = self.shape(s);
         let q = shape.project(p);
         let mut out = vec![0.0; self.ways];
-        for r in &shape.motion(q.u, q.v).rates {
-            let w = dot(&q.normal, &r.p);
-            let rates = &self.drive[s][r.param];
+        shape.position_rates(q.u, q.v, |param, dp| {
+            let w = dot(&q.normal, &dp);
+            let rates = &self.drive[s][param];
             rates.iter().zip(&mut out).for_each(|(d, o)| *o += w * d);
-        }
+        });
         (q.normal, out)
     }
 
@@ -1177,7 +1177,7 @@ impl<'a> Work<'a> {
     }
 
     /// The faces of the result in a part of a sheet with this order.
-    fn layers(&self, kind: &[Beside], order: &Order) -> Layers {
+    fn layers(&self, kind: &[Beside], order: &[Vec<usize>]) -> Layers {
         let mut leaves: Vec<bool> = kind
             .iter()
             .map(|b| matches!(b, Beside::Inside | Beside::Ends(_, true)))
@@ -1705,10 +1705,9 @@ fn down(shape: &Surface, u: f64, reach: (f64, f64), visit: &mut dyn FnMut(&P, f6
 }
 
 /// How fast area grows, as a share, when a surface moves along its area vector.
-fn spreading(shape: &Surface, u: f64, v: f64) -> f64 {
-    let (a, b) = shape.tangents(u, v);
-    let n = shape.normal_motion(u, v);
-    let flip = dot(&n.n, &cross(&a, &b)).signum();
+fn spreading(shape: &Surface, u: f64, v: f64, (a, b): (P, P), area: &P) -> f64 {
+    let n = shape.normal_field(u, v);
+    let flip = dot(&n.n, area).signum();
     let (e, f, g) = (dot(&a, &a), dot(&a, &b), dot(&b, &b));
     let mixed = dot(&n.nu, &b) + dot(&n.nv, &a);
     flip * (g * dot(&n.nu, &a) - f * mixed + e * dot(&n.nv, &b)) / (e * g - f * f)
