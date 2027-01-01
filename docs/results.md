@@ -167,9 +167,10 @@ $2.34\times10^{-7}$ to $2.89\times10^{-10}$ at a fixed threshold of $10^{-8}$.
 The [regression test](../crates/solidgrad-kernel/tests/flush.rs) includes the seven former failures
 and an additional switch near the end of a span at 243.75 degrees with $q=0.45$.
 
-On this 324-query workload the extra integration increased process CPU time from 8.25 to 29.39 s
-in one run per revision (Linux x86-64, Rust 1.101.0, optimization level 3). Every query involves
-coincident walls. The timing does not estimate the cost on ordinary rebuilds.
+On the 324 queries, median process CPU time fell from 29.30 s at `2d5545d5` to 13.85 s at
+`b1ab9a49` (2.12×). We ran one warm-up and five timed pairs in alternating order on one logical
+CPU (AMD EPYC 9V74, Linux x86-64, Rust 1.101.0, optimization level 3). Both builds printed identical
+rates on these queries and on 1,276 additional combinations of heading and shrinkage.
 
 ## Fixed set of parts
 
@@ -183,6 +184,14 @@ gradients and STEP output.
 | No comparable Open CASCADE result, checked by rebuilding | 14 |
 | Refused | 0 |
 | Wrong | 0 |
+
+On all 204 parts, `2d5545d5` and `b1ab9a49` printed identical values, gradients and one-sided
+rates for volume, area, centroid and the six central second moments. The STEP files were byte-identical.
+A repeat of the gate with Open CASCADE 7.8.1 reproduced every classification in Table 7.
+
+With the same five-pair timing protocol, building and measuring all 26 parts in the gate's evaluation
+group took 369 ms at `2d5545d5` and 329 ms at `b1ab9a49` (1.12×). Each part ran in a fresh process.
+The times include startup and text output and exclude STEP export.
 
 ## Reading STEP files
 
